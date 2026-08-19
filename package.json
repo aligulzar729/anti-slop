@@ -2,28 +2,36 @@
   "name": "oxlint-plugin-anti-slop",
   "version": "0.1.0",
   "private": true,
-  "description": "Opinionated Oxlint rules that reject low-evidence TypeScript and JavaScript patterns.",
+  "description": "Opinionated Oxlint and ESLint rules that reject low-evidence TypeScript and JavaScript patterns.",
   "type": "module",
   "exports": "./src/index.ts",
   "files": [
     "src"
   ],
   "scripts": {
-    "check": "pnpm lint && pnpm test && pnpm typecheck && pnpm check:skill-assets",
-    "lint": "oxlint src",
+    "check": "pnpm lint && pnpm test && pnpm test:eslint && pnpm typecheck && pnpm check:skill-assets",
+    "lint": "oxlint src src-eslint",
     "test": "tsx src/rules/no-conditional-empty-object-spread.test.ts && tsx src/rules/no-unsafe-dictionary-type.test.ts && tsx src/rules/no-known-value-widening.test.ts && tsx src/rules/no-object-parameters.test.ts && tsx src/rules/no-runtime-typeof.test.ts && tsx src/rules/no-unknown-returns.test.ts && tsx src/rules/no-unknown-type-aliases.test.ts && tsx src/rules/no-widen-then-assert.test.ts && tsx src/rules/no-reflect-get.test.ts && tsx src/rules/no-reflect-apply.test.ts && tsx src/rules/no-module-mocking.test.ts && tsx src/rules/require-safety-comment-for-type-assertion.test.ts",
     "typecheck": "tsc --noEmit",
     "sync:skill-assets": "node scripts/sync-skill-assets.mjs",
-    "check:skill-assets": "node scripts/sync-skill-assets.mjs --check"
+    "check:skill-assets": "node scripts/sync-skill-assets.mjs --check",
+    "test:eslint": "tsx src-eslint/rules/no-conditional-empty-object-spread.test.ts && tsx src-eslint/rules/no-known-value-widening.test.ts && tsx src-eslint/rules/no-module-mocking.test.ts && tsx src-eslint/rules/no-object-parameters.test.ts && tsx src-eslint/rules/no-reflect-apply.test.ts && tsx src-eslint/rules/no-reflect-get.test.ts && tsx src-eslint/rules/no-runtime-typeof.test.ts && tsx src-eslint/rules/no-unknown-returns.test.ts && tsx src-eslint/rules/no-unknown-type-aliases.test.ts && tsx src-eslint/rules/no-unsafe-dictionary-type.test.ts && tsx src-eslint/rules/no-widen-then-assert.test.ts && tsx src-eslint/rules/require-safety-comment-for-type-assertion.test.ts"
   },
   "dependencies": {
     "@oxlint/plugins": "1.78.0"
   },
   "devDependencies": {
     "@types/node": "26.2.0",
+    "@typescript-eslint/parser": "8.67.0",
+    "@typescript-eslint/utils": "8.67.0",
+    "@typescript/native": "npm:typescript@7.0.2",
+    "eslint": "10.8.1",
+    "eslint-config-prettier": "10.1.8",
+    "jiti": "2.7.0",
     "oxlint": "1.78.0",
+    "prettier": "3.9.6",
     "tsx": "4.23.12",
-    "typescript": "7.0.2"
+    "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "packageManager": "pnpm@10.33.0",
   "license": "MIT"

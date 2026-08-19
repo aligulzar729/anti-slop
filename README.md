@@ -2,7 +2,7 @@
 
 [![skills.sh](https://skills.sh/b/dmmulroy/anti-slop)](https://skills.sh/dmmulroy/anti-slop)
 
-Opinionated Oxlint rules that reject low-evidence and low-signal TypeScript and JavaScript patterns.
+Opinionated lint rules that reject low-evidence and low-signal TypeScript and JavaScript patterns, for Oxlint or for ESLint and Prettier.
 
 This project is meant to be vendored, not treated as a fixed npm dependency. Copy the rules into your repository, read them, and change them to match your team's standards. The bundled agent skill handles the initial copy and configuration; after that, the vendored files are yours to maintain and make your own.
 
@@ -12,7 +12,7 @@ This project is meant to be vendored, not treated as a fixed npm dependency. Cop
 npx skills add dmmulroy/anti-slop --skill install-anti-slop
 ```
 
-Then ask your coding agent to install or configure anti-slop in the current repository. The skill copies the plugin, installs current Oxlint dependencies, merges the plugin into the existing lint configuration, enables every rule, and validates the result.
+Then ask your coding agent to install or configure anti-slop in the current repository. The skill copies the plugin, installs current linter dependencies, merges the plugin into the existing lint configuration, enables every rule, and validates the result. Say which linter the repository uses; the skill installs the Oxlint flavor by default and the ESLint flavor on request.
 
 To inspect available skills first:
 
@@ -20,7 +20,7 @@ To inspect available skills first:
 npx skills add dmmulroy/anti-slop --list
 ```
 
-## Manual local installation
+## Manual local installation (Oxlint)
 
 Copy `src/` into the target repository, for example at `tools/oxlint/anti-slop/`, and install matching current versions of `oxlint` and `@oxlint/plugins`.
 
@@ -68,6 +68,79 @@ export default defineConfig({
 ```
 
 The same `ignorePatterns`, `jsPlugins`, and rules work under `lint` in a Vite+ config. Merge the ignore patterns into Vite+'s `fmt.ignorePatterns` as well so `vp check` does not reformat installed agent assets or the vendored plugin. Preserve existing ignores and add any other project-local agent tooling directories detected in the repository; do not broadly ignore every dot-directory.
+
+## Manual local installation (ESLint and Prettier)
+
+Copy `src-eslint/` into the target repository, for example at `tools/eslint/anti-slop/`, and install `eslint`, `@typescript-eslint/parser`, `@typescript-eslint/utils`, and `jiti`. ESLint needs `jiti` to load a TypeScript flat config and the TypeScript plugin files it imports.
+
+Register the copied entry point in `eslint.config.ts`:
+
+```ts
+import tsParser from "@typescript-eslint/parser";
+import prettier from "eslint-config-prettier";
+
+import antiSlop from "./tools/eslint/anti-slop/index.ts";
+
+export default [
+  {
+    ignores: [
+      ".agent/**",
+      ".agents/**",
+      ".claude/**",
+      ".codex/**",
+      ".continue/**",
+      ".cursor/**",
+      ".gemini/**",
+      ".opencode/**",
+      ".pi/**",
+      ".roo/**",
+      ".windsurf/**",
+      "tools/eslint/anti-slop/**",
+    ],
+  },
+  {
+    files: ["**/*.ts", "**/*.tsx"],
+    languageOptions: {
+      parser: tsParser,
+      parserOptions: { ecmaVersion: "latest", sourceType: "module" },
+    },
+    ...antiSlop.configs.recommended,
+  },
+  prettier,
+];
+```
+
+`antiSlop.configs.recommended` registers the plugin and enables all fifteen rules at `"error"`. List the rules explicitly instead when the project wants per-rule severities; the rule names match the Oxlint configuration above.
+
+Mirror the same ignore patterns in `.prettierignore` so Prettier leaves installed agent assets and the vendored plugin alone.
+
+### Prettier
+
+No rule in this plugin is stylistic, so none of them can move into Prettier and none of them fight it. Prettier owns formatting, anti-slop owns evidence. The only integration steps are keeping `eslint-config-prettier` last in the flat config, so unrelated stylistic ESLint rules stay off, and sharing the ignore patterns above.
+
+### TypeScript 7
+
+typescript-eslint refuses to load against the TypeScript 7 API. Repositories on TypeScript 7 install the 6.0 API side by side, which is what this repository does:
+
+```json
+{
+  "devDependencies": {
+    "@typescript/native": "npm:typescript@7.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
+  }
+}
+```
+
+`tsc` keeps running TypeScript 7; tools that import `typescript` get the 6.0 API.
+
+### Differences from the Oxlint flavor
+
+The rule logic is the same, and both flavors report the same findings. The ESLint copy differs only where the two ASTs differ:
+
+- `src-eslint/compat.ts` maps Oxlint's `defineRule` and `ESTree` types onto ESLint's rule shape and the typescript-eslint AST.
+- typescript-eslint never emits `ParenthesizedExpression`, `TSParenthesizedType`, or `V8IntrinsicExpression`, so those branches are gone.
+- Node positions read from `node.range` instead of `node.start` and `node.end`.
+- typescript-eslint marks some annotations optional that Oxlint types as required, so a few checks also test for `undefined`.
 
 ## Rules
 
@@ -224,7 +297,7 @@ pnpm install
 pnpm check
 ```
 
-`src/` is canonical. After changing production source, run `pnpm sync:skill-assets`; CI checks that the skill's bundled copy remains identical.
+`src/` is canonical for Oxlint and `src-eslint/` for ESLint; a change to a rule belongs in both. After changing production source, run `pnpm sync:skill-assets`; CI checks that the skill's bundled copies remain identical.
 
 ## License
 
